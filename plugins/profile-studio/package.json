@@ -1,0 +1,7 @@
+{
+  "name": "Profile Studio",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Compare two local profile looks with avatar images, banners, decorations and avatar effects. Save combinations as favorites in this browser.",
+  "author": "Yapmod"
+}
