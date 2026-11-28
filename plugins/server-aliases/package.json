@@ -1,0 +1,7 @@
+{
+  "name": "Server Aliases",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Add private aliases, colors and notes to server members while keeping their original names visible.",
+  "author": "Yapmod"
+}
