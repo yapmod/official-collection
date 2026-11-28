@@ -1,0 +1,7 @@
+{
+  "name": "Role Inspector",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Inspect server role grants, compare two inspected roles, and find inspected roles that grant a permission.",
+  "author": "Yapmod"
+}
