@@ -1,116 +1,112 @@
-interface Snapshot {
+import { Button, Hint, Panel, Section } from '@yapmod/ui';
+import { rolePermissions, type RoleGrants } from './permissions';
+
+interface MenuRole extends RoleGrants {
+  id: string;
+  server_id: string;
   name: string;
-  permissions: Map<string, boolean>;
+  color?: string;
+}
+interface Fiber {
+  return?: Fiber;
+  alternate?: Fiber;
+  memoizedProps?: { role?: unknown; anchor?: unknown; onClose?: unknown };
 }
 
-const trigger = 'ym-role-inspector-trigger';
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+function isRole(value: unknown): value is MenuRole {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.server_id === 'string'
+    && typeof value.name === 'string' && typeof value.manage_server === 'boolean'
+    && typeof value.manage_messages === 'boolean' && (value.perms === null ||
+      (isRecord(value.perms) && Object.values(value.perms).every(flag => typeof flag === 'boolean')));
+}
 
-function readPermissions(editor: Element) {
-  const permissions = new Map<string, boolean>();
-  for (const row of editor.querySelectorAll('.perm-group label.toggle-row')) {
-    const name = row.querySelector('.toggle-label')?.textContent?.trim();
-    const input = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (!name || !input || permissions.has(name)) return;
-    permissions.set(name, input.checked);
+// Yapmod has no role-menu API. Use only the mounted menu owner's role and profile chip.
+// React keeps two fiber trees; the host node's current props identify its committed side.
+function selectedRole(menu: HTMLElement) {
+  const keys = Object.keys(menu);
+  const fiberKey = keys.find(key => key.startsWith('__reactFiber$'));
+  const propsKey = keys.find(key => key.startsWith('__reactProps$'));
+  if (!fiberKey || !propsKey) return;
+  let fiber = Reflect.get(menu, fiberKey) as Fiber | undefined;
+  const props = Reflect.get(menu, propsKey);
+  if (fiber?.memoizedProps !== props) fiber = fiber?.alternate;
+  if (!fiber || fiber.memoizedProps !== props) return;
+  for (let depth = 0; fiber && depth < 8; depth++, fiber = fiber.return) {
+    const { role, anchor, onClose } = fiber.memoizedProps ?? {};
+    if (isRole(role) && anchor instanceof HTMLElement && anchor.isConnected
+      && anchor.closest('.pc-roles') && role.name === menu.querySelector('.role-chip-menu-name')?.textContent?.trim()
+      && typeof onClose === 'function') return { role, anchor, closeMenu: () => onClose() };
   }
-  return permissions.size ? permissions : undefined;
 }
 
-function Inspector(props: { current: Snapshot; others: Snapshot[] }) {
-  const { current, others } = props;
-  const roles = [current, ...others];
-  const names = [...new Set(roles.flatMap(role => [...role.permissions.keys()]))].sort();
-  const grants = names.filter(name => current.permissions.get(name));
-  const [compareIndex, setCompareIndex] = yapmod.solid.createSignal('');
-  const [permission, setPermission] = yapmod.solid.createSignal('');
-  const comparison = () => {
-    const other = others[Number(compareIndex())];
-    if (!compareIndex() || !other) return null;
-    const differences = names.filter(name => current.permissions.get(name) !== other.permissions.get(name));
-    const status = (value?: boolean) => value === undefined ? 'Unlisted' : value ? 'Granted' : 'Off';
-    return differences.length ? <table>
-      <thead><tr><th>Permission</th><th>{current.name}</th><th>{other.name}</th></tr></thead>
-      <tbody>{differences.map(name => <tr><td>{name}</td>
-        <td>{status(current.permissions.get(name))}</td><td>{status(other.permissions.get(name))}</td></tr>)}</tbody>
-    </table> : <p>Both roles show the same grants.</p>;
-  };
-  const matches = () => {
-    const found = roles.filter(role => role.permissions.get(permission()));
-    return found.length ? <ul>{found.map(role => <li>{role.name}</li>)}</ul> : <p>No inspected role grants this permission.</p>;
-  };
-  return <div class="ym-role-inspector">
-    <p>Values come from the role editor at inspection time and may include unsaved edits.
-      Channel overrides and grants from other roles can change effective access.</p>
-    <section><h3>{current.name} · {grants.length} of {current.permissions.size} granted</h3>
-      {grants.length ? <ul>{grants.map(name => <li>{name}</li>)}</ul> : <p>No permissions granted.</p>}
-    </section>
-    <section><h3>Compare roles</h3>
-      {others.length ? <><label>Compare {current.name} with
-        <select onChange={event => setCompareIndex(event.currentTarget.value)}>
-          <option value="">Choose a role</option>
-          {others.map((role, index) => <option value={String(index)}>{role.name}</option>)}
-        </select></label>{comparison()}</> : <p>Inspect another role in this editor to compare grants.</p>}
-    </section>
-    <section><h3>Find roles by permission</h3>
-      <label>Permission<select onChange={event => setPermission(event.currentTarget.value)}>
-        <option value="">Choose a permission</option>{names.map(name => <option>{name}</option>)}
-      </select></label>
-      <p>{roles.length} inspected in this editor. Open a role’s Permissions tab and select Inspect grants to include it.</p>
-      {permission() && matches()}
-    </section>
+function Permissions(props: { role: MenuRole }) {
+  const entries = rolePermissions(props.role);
+  const enabled = entries.filter(entry => entry.granted);
+  const disabled = entries.filter(entry => !entry.granted);
+  const color = typeof props.role.color === 'string' && /^#[\da-f]{6}$/i.test(props.role.color)
+    ? props.role.color : 'var(--accent, currentColor)';
+  function list(items: typeof entries) {
+    return [...new Set(items.map(item => item.group))].map(group =>
+      <section aria-label={group}><Section label={group}><ul>{items.filter(item => item.group === group).map(item => <li>{item.label}</li>)}</ul></Section></section>);
+  }
+  return <div class="ym-role-permissions">
+    <Panel class="ym-role-summary">
+      <strong><span aria-hidden="true" style={{ background: color }} />{props.role.name}</strong>
+      <Hint>{enabled.length} of {entries.length} permissions granted</Hint>
+    </Panel>
+    {enabled.length ? list(enabled) : <Hint>This role grants no permissions.</Hint>}
+    {disabled.length > 0 && <details><summary>Not granted ({disabled.length})</summary>{list(disabled)}</details>}
+    <Hint>Other roles and channel overrides can change a member’s access.</Hint>
   </div>;
 }
 
+const actionClass = 'ym-view-role-permissions';
 export default function () {
-  // The layout and its role buttons survive role switches but are replaced when the editor closes.
-  // Use node identity so equal role names and separate editor sessions cannot merge snapshots.
-  const sessions = new WeakMap<Element, Map<Element, Snapshot>>();
-  function inspect(editor: Element) {
-    const layout = editor.closest('.roles-layout');
-    const active = layout?.querySelector('.role-item.active');
-    const name = active?.querySelector('.role-item-name')?.textContent?.trim();
-    const search = editor.querySelector<HTMLInputElement>('.search-field input');
-    if (search?.value) {
-      yapmod.ui.showToast('Clear the permission search to inspect the full list.');
-      return;
-    }
-    const permissions = readPermissions(editor);
-    if (!layout || !active || !name || !permissions) {
-      yapmod.ui.showToast('The role or its permissions could not be read.', 'error');
-      return;
-    }
-    const session = sessions.get(layout) ?? new Map<Element, Snapshot>();
-    sessions.set(layout, session);
-    for (const [item, saved] of session) {
-      if (!layout.contains(item) || item.querySelector('.role-item-name')?.textContent?.trim() !== saved.name) session.delete(item);
-    }
-    const current = { name, permissions };
-    session.set(active, current);
-    const others = [...session.values()].filter(role => role !== current);
-    yapmod.ui.openModal({ title: 'Role Inspector', content: () => <Inspector current={current} others={others} /> });
-  }
   return {
     onLoad() {
       yapmod.ui.injectCss(`
-        .ym-role-inspector { display:grid; gap:1rem; overflow-wrap:anywhere }
-        .ym-role-inspector :is(p,h3,ul) { margin:.3rem 0 }
-        .ym-role-inspector ul { padding-inline-start:1.4rem; list-style:disc }
-        .ym-role-inspector label { display:grid; gap:.3rem }
-        .ym-role-inspector select { max-width:100%; color:inherit; background:var(--bg-elev,#242630); padding:.4rem }
-        .ym-role-inspector table { width:100%; text-align:start; margin-top:.5rem }
-        .ym-role-inspector :is(th,td) { padding:.25rem; text-align:start }
+        .ym-role-permissions { display:grid; gap:.75rem; min-width:0; overflow-wrap:anywhere }
+        .ym-role-permissions .section-label { margin:.15rem 0 .45rem }
+        .ym-role-summary { padding:.8rem 1rem; display:grid; gap:.25rem }
+        .ym-role-summary strong { display:flex; align-items:center; gap:.5rem; font-size:1.1rem }
+        .ym-role-summary strong span { width:.75rem; height:.75rem; border-radius:50%; flex:none }
+        .ym-role-permissions ul { display:flex; flex-wrap:wrap; gap:.4rem; list-style:none; padding:0; margin:0 }
+        .ym-role-permissions li { background:var(--bg-elev,transparent); border:1px solid var(--border,currentColor); border-radius:.45rem; padding:.25rem .5rem }
+        .ym-role-permissions summary { cursor:pointer; font-weight:600; padding:.4rem 0 }
+        .ym-role-permissions details[open] .section-label { margin-top:.75rem }
+        .role-chip-menu:has(.${actionClass}) { overflow-y:auto; overscroll-behavior:contain; max-height:var(--ym-role-space) }
       `);
-      yapmod.observe('.roles-layout .role-editor .perm-group-head', head => {
-        const editor = head.closest('.role-editor');
-        if (!editor || editor.querySelector('.perm-group-head') !== head || head.querySelector('.' + trigger)) return;
+      yapmod.observe('.role-chip-menu[role="menu"]', node => {
+        if (!(node instanceof HTMLElement) || node.querySelector('.' + actionClass)) return;
         const button = document.createElement('button');
-        button.className = 'btn small ghost ' + trigger;
         button.type = 'button';
-        button.textContent = 'Inspect grants';
-        button.onclick = () => inspect(editor);
-        head.append(button);
+        button.className = actionClass;
+        button.setAttribute('role', 'menuitem');
+        button.textContent = 'View permissions';
+        button.onclick = () => {
+          const selection = selectedRole(node);
+          if (!selection) {
+            yapmod.ui.showToast('Permissions are unavailable for this role.', 'error');
+            return;
+          }
+          selection.closeMenu();
+          yapmod.ui.openModal({
+            title: 'Role permissions',
+            content: () => <Permissions role={selection.role} />,
+            footer: close => <Button variant="secondary" onClick={close}>Done</Button>,
+            onClose: () => { if (selection.anchor.isConnected) selection.anchor.focus({ preventScroll: true }); },
+          });
+        };
+        node.style.setProperty('--ym-role-space', `calc(100dvh - ${node.offsetTop}px - 4px)`);
+        node.append(button);
       });
-      yapmod.onDispose(() => document.querySelectorAll('.' + trigger).forEach(button => button.remove()));
+      yapmod.onDispose(() => document.querySelectorAll('.' + actionClass).forEach(button => {
+        button.parentElement?.style.removeProperty('--ym-role-space');
+        button.remove();
+      }));
     },
   };
 }

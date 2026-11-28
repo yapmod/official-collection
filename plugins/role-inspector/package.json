@@ -1,7 +1,8 @@
 {
   "name": "Role Inspector",
   "private": true,
+  "type": "module",
   "version": "1.0.0",
-  "description": "Inspect server role grants, compare two inspected roles, and find inspected roles that grant a permission.",
+  "description": "View a server role’s permissions directly from its popup on a member profile.",
   "author": "Yapmod"
 }
