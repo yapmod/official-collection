@@ -1,0 +1,11 @@
+{
+  "name": "Profile Item Details",
+  "author": "Yapmod",
+  "description": "Inspect artwork and role colors on an open profile, or preview decorations from My Profile.",
+  "version": "1.1.0",
+  "requiredCapabilities": [
+    "profiles",
+    "sharedControls"
+  ],
+  "hash": "e5224a21e7fa79f09dfd9731f636930a760b399f3fc4b3dbff82a79b05b2f0f3"
+}

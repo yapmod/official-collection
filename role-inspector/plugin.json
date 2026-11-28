@@ -1,0 +1,11 @@
+{
+  "name": "Role Inspector",
+  "author": "Yapmod",
+  "description": "View a server role’s permissions directly from its popup on a member profile.",
+  "version": "1.1.0",
+  "requiredCapabilities": [
+    "roleMenus",
+    "sharedControls"
+  ],
+  "hash": "41ad12b05c72b1a796aca674283c4aaf46284c41332c12aaceb5989877eef26f"
+}

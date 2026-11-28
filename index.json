@@ -10,10 +10,40 @@
       "url": "./link-previews/"
     },
     {
+      "name": "Local Badges",
+      "author": "Yapmod",
+      "description": "Design personal badges for your own profile. Only visible in this browser.",
+      "url": "./local-badges/"
+    },
+    {
+      "name": "Profile Item Details",
+      "author": "Yapmod",
+      "description": "Inspect artwork and role colors on an open profile, or preview decorations from My Profile.",
+      "url": "./profile-item-details/"
+    },
+    {
+      "name": "Local Decorations",
+      "author": "Yapmod",
+      "description": "Import avatar decorations and wear them locally in conversations and on your profile.",
+      "url": "./profile-studio/"
+    },
+    {
       "name": "Quiet Popups",
       "author": "Yapmod",
       "description": "Dismiss install and notification prompts, Plus offers, and other interruptions on desktop and mobile.",
       "url": "./quiet-popups/"
+    },
+    {
+      "name": "Role Inspector",
+      "author": "Yapmod",
+      "description": "View a server role’s permissions directly from its popup on a member profile.",
+      "url": "./role-inspector/"
+    },
+    {
+      "name": "Server Aliases",
+      "author": "Yapmod",
+      "description": "Add private aliases, colors and notes to server members while keeping their original names visible.",
+      "url": "./server-aliases/"
     }
   ]
 }

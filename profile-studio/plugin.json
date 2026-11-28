@@ -1,0 +1,11 @@
+{
+  "name": "Local Decorations",
+  "author": "Yapmod",
+  "description": "Import avatar decorations and wear them locally in conversations and on your profile.",
+  "version": "1.1.0",
+  "requiredCapabilities": [
+    "decorations",
+    "assets"
+  ],
+  "hash": "e479f2a484c6c3ad66ed4fbddf90fa130e68215504bb4c4744b2c1d2dd97655e"
+}

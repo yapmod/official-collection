@@ -1,0 +1,12 @@
+{
+  "name": "Local Badges",
+  "author": "Yapmod",
+  "description": "Design personal badges for your own profile. Only visible in this browser.",
+  "version": "1.1.0",
+  "requiredCapabilities": [
+    "profiles",
+    "assets",
+    "sharedControls"
+  ],
+  "hash": "4bf3d0b5018dc4f7dda547f484ec6f33a6971743fc6169da72bdd18d2270b6b6"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "Server Aliases",
+  "author": "Yapmod",
+  "description": "Add private aliases, colors and notes to server members while keeping their original names visible.",
+  "version": "1.1.0",
+  "requiredCapabilities": [
+    "members",
+    "scopedRecords",
+    "sharedControls"
+  ],
+  "hash": "b32306f6e8243a984263006d4ae8f84938bbdd45363d5e0e4bbc206bd90f624d"
+}
