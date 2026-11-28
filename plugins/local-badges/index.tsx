@@ -27,6 +27,35 @@ export default function () {
     return Array.isArray(stored) ? stored.filter(isBadge) : [];
   };
 
+  let activeChip: HTMLElement | undefined;
+  let tooltip: HTMLElement | undefined;
+
+  function hideTooltip() {
+    tooltip?.remove();
+    tooltip = undefined;
+    activeChip = undefined;
+  }
+
+  function showTooltip(chip: HTMLElement, name: string) {
+    hideTooltip();
+    const tip = document.createElement('div');
+    tip.className = 'badge-tip yp-local-badge-tip';
+    tip.setAttribute('aria-hidden', 'true'); // The chip already exposes this text to screen readers.
+    const title = document.createElement('b');
+    title.textContent = name;
+    const description = document.createElement('span');
+    description.textContent = 'Local badge';
+    tip.append(title, description);
+    document.body.append(tip);
+    activeChip = chip;
+    tooltip = tip;
+    const rect = chip.getBoundingClientRect();
+    const left = rect.left + (rect.width - tip.offsetWidth) / 2;
+    tip.style.left = Math.max(6, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 6)) + 'px';
+    const above = rect.top - tip.offsetHeight - 6;
+    tip.style.top = (above >= 6 ? above : rect.bottom + 6) + 'px';
+  }
+
   function refresh(card: Element) {
     const chips = card.querySelector('.pv-chips');
     if (!chips) return;
@@ -46,9 +75,16 @@ export default function () {
     for (const badge of items) {
       const chip = document.createElement('span');
       chip.className = 'ubadge row yp-local-badge';
-      chip.title = badge.name + ' · Local badge';
+      chip.tabIndex = 0;
       chip.setAttribute('role', 'img');
-      chip.setAttribute('aria-label', chip.title);
+      chip.setAttribute('aria-label', badge.name + ' · Local badge');
+      chip.onpointerenter = chip.onfocus = () => showTooltip(chip, badge.name);
+      chip.onpointerleave = chip.onblur = () => {
+        if (activeChip === chip) hideTooltip();
+      };
+      chip.onkeydown = event => {
+        if (event.key === 'Escape') hideTooltip();
+      };
       chip.style.setProperty('--yp-badge-color', badge.color);
       chip.textContent = badge.icon;
       group.append(chip);
@@ -86,7 +122,7 @@ export default function () {
       <Section label={editing() ? 'Edit badge' : 'Create a badge'}>
         <SettingRow label="Name"><Input aria-label="Badge name" maxlength={40} value={name()} onChange={setName} /></SettingRow>
         <SettingRow label="Icon" hint="Use an emoji or a short symbol."><Input aria-label="Badge icon" maxlength={16} value={icon()} onChange={setIcon} /></SettingRow>
-        <SettingRow label="Badge color"><input type="color" aria-label="Badge color" value={color()} onInput={e => setColor(e.currentTarget.value)} /></SettingRow>
+        <SettingRow label="Badge color"><Input type="color" aria-label="Badge color" value={color()} onChange={setColor} /></SettingRow>
         <Button disabled={!name().trim() || !icon().trim()} onClick={submit}>{editing() ? 'Save changes' : 'Add badge'}</Button>
         {editing() && <Button onClick={() => edit()}>Cancel</Button>}
       </Section>
@@ -107,14 +143,16 @@ export default function () {
   return {
     onLoad() {
       yapmod.ui.injectCss(`
+        .yp-local-badge-tip { max-width: min(240px, calc(100vw - 12px)); }
         .badge-row > .yp-local-badges { display: contents; }
         .yp-local-badge { color: var(--yp-badge-color); font-size: 16px; justify-content: center; }
         .yp-local-badge { background: radial-gradient(circle, color-mix(in srgb, var(--yp-badge-color) 22%, transparent), transparent 72%); }
       `);
-      yapmod.settings.registerSection({ id: 'local-badges', label: 'Local Badges', render: Settings });
+      yapmod.settings.registerSection({ id: 'local-badges', label: 'Local Badges', icon: 'palette', render: Settings });
       yapmod.observe(profile, refresh);
       // Navigation can reuse a mounted card while replacing its owner or actions.
       const observer = new MutationObserver(records => {
+        if (activeChip && !activeChip.isConnected) hideTooltip();
         const changed = new Set<Element>();
         for (const record of records) {
           const target = record.target instanceof Element ? record.target : record.target.parentElement;
@@ -127,7 +165,14 @@ export default function () {
         changed.forEach(refresh);
       });
       observer.observe(document.body, { subtree: true, childList: true, characterData: true });
-      yapmod.onDispose(() => observer.disconnect());
+      window.addEventListener('scroll', hideTooltip, true);
+      window.addEventListener('resize', hideTooltip);
+      yapmod.onDispose(() => {
+        window.removeEventListener('scroll', hideTooltip, true);
+        window.removeEventListener('resize', hideTooltip);
+        observer.disconnect();
+        hideTooltip();
+      });
     },
     onUnload() {
       document.querySelectorAll('.' + groupClass).forEach(group => group.remove());
