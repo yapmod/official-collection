@@ -2,6 +2,6 @@
   "name": "Local Decorations",
   "private": true,
   "version": "1.0.0",
-  "description": "Import and preview local avatar decorations in Yapin’s decoration picker.",
+  "description": "Import avatar decorations and wear them locally in conversations and on your profile.",
   "author": "Yapmod"
 }
