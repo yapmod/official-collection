@@ -40,21 +40,23 @@ export default function () {
       existing?.remove();
       return;
     }
+    const row = chips.querySelector('.badge-row:not(.' + groupClass + ')');
     const group = document.createElement('span');
-    group.className = groupClass;
-    group.title = 'Personal badges visible only in this browser. Created locally, without verification.';
-    const label = document.createElement('span');
-    label.textContent = 'Local only';
-    group.append(label);
+    group.className = row ? groupClass : 'badge-row ' + groupClass;
     for (const badge of items) {
       const chip = document.createElement('span');
-      chip.className = 'yp-local-badge';
-      chip.style.borderColor = badge.color;
-      chip.textContent = badge.icon + ' ' + badge.name;
+      chip.className = 'ubadge row yp-local-badge';
+      chip.title = badge.name + ' · Local badge';
+      chip.setAttribute('role', 'img');
+      chip.setAttribute('aria-label', chip.title);
+      chip.style.setProperty('--yp-badge-color', badge.color);
+      chip.textContent = badge.icon;
       group.append(chip);
     }
-    if (existing) existing.replaceWith(group);
-    else chips.append(group);
+    const parent = row ?? chips;
+    if (existing?.parentElement === parent && existing.isEqualNode(group)) return;
+    existing?.remove();
+    parent.append(group);
   }
 
   function save(items: Badge[]) {
@@ -84,7 +86,7 @@ export default function () {
       <Section label={editing() ? 'Edit badge' : 'Create a badge'}>
         <SettingRow label="Name"><Input aria-label="Badge name" maxlength={40} value={name()} onChange={setName} /></SettingRow>
         <SettingRow label="Icon" hint="Use an emoji or a short symbol."><Input aria-label="Badge icon" maxlength={16} value={icon()} onChange={setIcon} /></SettingRow>
-        <SettingRow label="Border color"><input type="color" aria-label="Badge color" value={color()} onInput={e => setColor(e.currentTarget.value)} /></SettingRow>
+        <SettingRow label="Badge color"><input type="color" aria-label="Badge color" value={color()} onInput={e => setColor(e.currentTarget.value)} /></SettingRow>
         <Button disabled={!name().trim() || !icon().trim()} onClick={submit}>{editing() ? 'Save changes' : 'Add badge'}</Button>
         {editing() && <Button onClick={() => edit()}>Cancel</Button>}
       </Section>
@@ -105,8 +107,9 @@ export default function () {
   return {
     onLoad() {
       yapmod.ui.injectCss(`
-        .yp-local-badges { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12px; }
-        .yp-local-badge { border: 2px solid; border-radius: 1em; padding: 1px 7px; overflow-wrap: anywhere; }
+        .badge-row > .yp-local-badges { display: contents; }
+        .yp-local-badge { color: var(--yp-badge-color); font-size: 16px; justify-content: center; }
+        .yp-local-badge { background: radial-gradient(circle, color-mix(in srgb, var(--yp-badge-color) 22%, transparent), transparent 72%); }
       `);
       yapmod.settings.registerSection({ id: 'local-badges', label: 'Local Badges', render: Settings });
       yapmod.observe(profile, refresh);
