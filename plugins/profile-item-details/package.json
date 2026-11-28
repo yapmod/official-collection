@@ -1,0 +1,7 @@
+{
+  "name": "Profile Item Details",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Inspect artwork and role colors on an open profile, or preview decorations from My Profile.",
+  "author": "Yapmod"
+}
