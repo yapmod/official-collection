@@ -24,4 +24,4 @@ The catalog and publishing workflow are based on [yapmod/plugin-starter](https:/
 
 Using Node 24 and pnpm 12, run `pnpm install --frozen-lockfile`, `pnpm test`, and `pnpm build`. The build generates the index and catalog in `dist/`, including when the collection is empty. GitHub Actions checks pull requests and publishes successful main builds to GitHub Pages and the `plugin-dist` branch.
 
-The collection bundles declare their required SDK capabilities. Release the compatible client before publishing these bundles. This branch temporarily patches the declarations in `@yapmod/types@1.6.0` so builds can use the new APIs during client review. Once the SDK is published, update the dependency and remove the declaration patch.
+The seven plugins require Yapmod Client 1.6.0 or later. Each bundle declares the SDK capabilities it uses in its manifest.
