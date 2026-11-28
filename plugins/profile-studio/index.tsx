@@ -1,29 +1,27 @@
 import { createSignal, For, Show } from 'solid-js';
-import { SettingsPage } from '@yapmod/ui';
+import { Button, Hint, Icon, Input, Panel, Section, Select, SettingsPage } from '@yapmod/ui';
 import { blank, capture, decorationAt, effects, readLook, thumbnail } from './looks';
 import type { Look } from './looks';
 
+const effectOptions = [
+  { value: '', label: 'None' },
+  ...effects.map(value => ({ value, label: value[0]!.toUpperCase() + value.slice(1) })),
+];
 const profileSelector = '.pv2.pv-preview';
 const pickerSelector = '.modal.deco-dialog';
 const css = `
-.ym-studio { display:grid; gap:16px; color:var(--text,inherit) }
+.ym-studio, .ym-studio .controls { display:grid; gap:10px }
 .ym-studio .looks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
-.ym-studio article { min-width:0; border:1px solid var(--border,#6666); border-radius:12px; overflow:hidden }
-.ym-studio .banner-sample { height:88px; background-size:cover; background-position:center }
-.ym-studio .summary { position:relative; display:grid; justify-items:start; gap:4px; padding:0 12px 12px; margin-top:-24px }
-.ym-studio .avatar { width:58px; height:58px; font-size:22px; background:var(--bg-rail,#383c49) }
-.ym-studio .controls,.ym-studio .library { display:grid; gap:10px; padding:12px }
-.ym-studio .controls { border-top:1px solid var(--border,#6666) }
-.ym-studio label { display:grid; gap:3px; font-size:.85rem }
-.ym-studio :is(input,select) { min-width:0; max-width:100%; font:inherit; color:inherit }
-.ym-studio :is(select,input[type=text]) { width:100%; border:1px solid var(--border,#6666); border-radius:6px; background:var(--bg-rail,#303442); padding:5px }
-.ym-studio input[type=color] { width:100% }
-.ym-studio .favorite,.ym-studio .media { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.ym-studio .look { min-width:0 }
+.ym-studio .banner-sample { height:88px; border-radius:inherit; overflow:hidden }
+.ym-studio .banner-sample img { width:100%; height:100%; object-fit:cover }
+.ym-studio .summary { position:relative; display:grid; justify-items:start; gap:4px; margin:-24px 10px 12px }
+.ym-studio .avatar { width:58px; height:58px; font-size:22px; background:var(--bg-rail) }
+.ym-studio .field { display:grid; min-width:0; gap:4px }
+.ym-studio .media,.ym-studio .favorite { display:flex; flex-wrap:wrap; align-items:center; gap:6px }
 .ym-studio .favorite strong { margin-right:auto; overflow-wrap:anywhere }
-.ym-studio .media label { flex:1; min-width:0 }
-.ym-studio .library { padding-inline:0 }
 .ym-studio-entry { margin:6px }
-@media(max-width:440px) { .ym-studio .looks { gap:5px } .ym-studio .controls { padding:6px } }
+@media(max-width:440px) { .ym-studio .looks { gap:5px } }
 `;
 
 type Side = 'A' | 'B';
@@ -72,37 +70,41 @@ export default function () {
       setLooks({ A: current, B: current });
       initialized = true;
     }
-    yapmod.showSettings();
+    yapmod.ui.openModal({ title: 'Profile Studio', wide: true, content: () => <Studio /> });
   }
 
   function addEntry(root: Element) {
     if (root.querySelector('.ym-studio-entry')) return;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn small ghost ym-studio-entry';
-    button.textContent = 'Open Profile Studio';
-    button.onclick = openFromPreview;
-    root.append(button);
+    const button = <Button class="ym-studio-entry" size="small" variant="ghost" onClick={openFromPreview}>Open Profile Studio</Button>;
+    if (button instanceof HTMLElement) root.append(button);
   }
 
   function Card(props: { side: Side }) {
     const side = props.side;
     const look = () => looks()[side];
     const [name, setName] = createSignal('');
-    const [notice, setNotice] = createSignal('');
+    const decorationOptions = () => {
+      const items = [{ value: '', label: 'None' }, ...Array.from(options(), ([value, entry]) => ({ value, label: entry.label }))];
+      if (look().decoration && !options().has(look().decoration)) items.push({ value: look().decoration, label: 'Saved decoration' });
+      return items;
+    };
 
     function save() {
       const saved = favorites();
-      if (saved.length >= 12) return setNotice('Remove a favorite to make room for another.');
+      if (saved.length >= 12) return yapmod.ui.showToast('Remove a favorite to make room for another.', 'error');
       const label = name().trim() || 'Look ' + side;
       yapmod.storage.favorites = [...saved, { id: crypto.randomUUID(), name: label, look: look() }];
-      setNotice('Saved ' + label + '.');
+      yapmod.ui.showToast('Saved ' + label + '.', 'success');
     }
 
     function Media(props: { asset: Asset; label: string }) {
       const asset = props.asset;
-      return <div class="media"><label>{props.label}
-        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={props.label + ' for ' + side}
+      let picker!: HTMLInputElement;
+      return <div class="media">
+        <Button size="small" variant="secondary" aria-label={'Choose ' + asset + ' for ' + side} onClick={() => picker.click()}>
+          <Icon name="upload" size={14} /> {props.label}
+        </Button>
+        <input ref={picker} hidden type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label={props.label + ' for ' + side}
           onChange={async event => {
             const input = event.currentTarget;
             const file = input.files?.[0];
@@ -112,16 +114,16 @@ export default function () {
             try {
               const data = await thumbnail(file, asset === 'avatar' ? 160 : 400);
               if (input.isConnected && version === imageVersions[side][asset]) change(side, { [asset]: data });
-            } catch { if (input.isConnected) setNotice('Could not read that image. Try a smaller PNG, JPEG or WebP.'); }
-          }} /></label>
-        <Show when={look()[asset]}><button type="button" class="btn small ghost" aria-label={'Clear ' + asset + ' for ' + side}
-          onClick={() => change(side, { [asset]: '' })}>Clear</button></Show>
+            } catch { if (input.isConnected) yapmod.ui.showToast('Could not read that image. Try a smaller PNG, JPEG or WebP.', 'error'); }
+          }} />
+        <Show when={look()[asset]}><Button size="small" variant="ghost" aria-label={'Clear ' + asset + ' for ' + side}
+          onClick={() => change(side, { [asset]: '' })}>Clear</Button></Show>
       </div>;
     }
 
-    return <article aria-label={'Look ' + side}>
+    return <Panel class="look" role="group" aria-label={'Look ' + side}>
       <div class="banner-sample" style={{ 'background-color': look().color }}>
-        <Show when={look().banner}>{url => <img src={url()} alt="" style={{ width:'100%', height:'100%', 'object-fit':'cover' }} />}</Show>
+        <Show when={look().banner}>{url => <img src={url()} alt="" />}</Show>
       </div>
       <div class="summary">
         <div class={'avatar' + (look().decoration ? ' decorated' : '') + (look().effect ? ' fx fx-' + look().effect : '')}>
@@ -130,25 +132,32 @@ export default function () {
         </div><strong>Look {side}</strong>
       </div>
       <div class="controls">
-        <Show when={source()}>{value => <button class="btn small ghost" onClick={() => change(side, value())}>Use captured preview</button>}</Show>
+        <Show when={source()}>{value => <Button size="small" variant="ghost" onClick={() => change(side, value())}>Use captured preview</Button>}</Show>
         <Media asset="avatar" label="Avatar image" /><Media asset="banner" label="Banner image" />
-        <label>Banner color<input type="color" value={look().color} onInput={event => change(side, { color: event.currentTarget.value, banner: '' })} /></label>
-        <label>Decoration<select value={look().decoration} onChange={event => {
-          const decoration = event.currentTarget.value;
-          change(side, { decoration, decorationClass: options().get(decoration)?.decorationClass ?? '' });
-        }}>
-          <option value="" selected={!look().decoration}>None</option>
-          <For each={Array.from(options())}>{([url, entry]) => <option value={url} selected={look().decoration === url}>{entry.label}</option>}</For>
-          <Show when={look().decoration && !options().has(look().decoration)}><option value={look().decoration} selected>Saved decoration</option></Show>
-        </select></label>
-        <label>Avatar effect<select value={look().effect} onChange={event => change(side, { effect: event.currentTarget.value })}>
-          <option value="">None</option>{effects.map(effect => <option value={effect}>{effect[0]!.toUpperCase() + effect.slice(1)}</option>)}
-        </select></label>
-        <label>Favorite name<input type="text" maxlength={48} value={name()} placeholder={'Look ' + side} onInput={event => setName(event.currentTarget.value)} /></label>
-        <button class="btn small" onClick={save}>Save look {side}</button>
-        <Show when={notice()}><small role="status">{notice()}</small></Show>
+        <label class="field">Banner color<Input type="color" value={look().color} onChange={color => change(side, { color, banner: '' })} /></label>
+        <div class="field">Decoration<Select aria-label={'Decoration for ' + side} value={look().decoration} options={decorationOptions()}
+          onChange={decoration => change(side, { decoration, decorationClass: options().get(decoration)?.decorationClass ?? '' })} /></div>
+        <div class="field">Avatar effect<Select aria-label={'Avatar effect for ' + side} value={look().effect} options={effectOptions}
+          onChange={effect => change(side, { effect })} /></div>
+        <label class="field">Favorite name<Input maxlength={48} value={name()} placeholder={'Look ' + side} onChange={setName} /></label>
+        <Button size="small" variant="primary" onClick={save}>Save look {side}</Button>
       </div>
-    </article>;
+    </Panel>;
+  }
+
+  function Studio() {
+    return <div class="ym-studio"><div class="looks"><Card side="A" /><Card side="B" /></div>
+      <Section label="Local favorites">
+        <For each={favorites()} fallback={<Hint>Save a look to reopen it on either side.</Hint>}>{item =>
+          <div class="favorite"><strong>{item.name}</strong>
+            {(['A','B'] as const).map(side => <Button size="small" variant="ghost" onClick={() => change(side, item.look)}>Open in {side}</Button>)}
+            <Button size="small" variant="ghost" aria-label={'Remove ' + item.name} onClick={() => {
+              yapmod.storage.favorites = favorites().filter(entry => entry.id !== item.id);
+            }}>Remove</Button>
+          </div>
+        }</For>
+      </Section>
+    </div>;
   }
 
   return {
@@ -159,18 +168,7 @@ export default function () {
       yapmod.settings.registerSection({
         id: 'studio', label: 'Profile Studio',
         render: () => <SettingsPage title="Profile Studio" description="Compare looks locally. Open the studio from My Profile or its decoration picker to capture a preview and its available decorations.">
-          <div class="ym-studio"><div class="looks"><Card side="A" /><Card side="B" /></div>
-            <section class="library" aria-label="Local favorites"><strong>Local favorites</strong>
-              <For each={favorites()} fallback={<small>Save a look to reopen it on either side.</small>}>{item =>
-                <div class="favorite"><strong>{item.name}</strong>
-                  {(['A','B'] as const).map(side => <button class="btn small ghost" onClick={() => change(side, item.look)}>Open in {side}</button>)}
-                  <button class="btn small ghost" aria-label={'Remove ' + item.name} onClick={() => {
-                    yapmod.storage.favorites = favorites().filter(entry => entry.id !== item.id);
-                  }}>Remove</button>
-                </div>
-              }</For>
-            </section>
-          </div>
+          <Studio />
         </SettingsPage>,
       });
     },
