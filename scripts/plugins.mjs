@@ -68,6 +68,19 @@ async function buildCatalog() {
 
     const bundle = `dist/${slug}/plugin.js`;
     run('build', slug, '--outfile', bundle);
+    if (metadata.requiredCapabilities !== undefined) {
+      if (!Array.isArray(metadata.requiredCapabilities) ||
+          !metadata.requiredCapabilities.every(value => typeof value === 'string' && value.length)) {
+        throw new Error(file + ': invalid requiredCapabilities');
+      }
+      manifest.requiredCapabilities = metadata.requiredCapabilities;
+      // Older clients ignore unknown manifest fields. Check before evaluating any plugin code.
+      const source = await readFile(bundle, 'utf8');
+      const guarded = '(() => { if (!' + JSON.stringify(manifest.requiredCapabilities) +
+        '.every(key => yapmod.capabilities?.includes(key))) throw new Error("Update Yapmod to use this plugin."); return (' +
+        source.trim().replace(/;$/, '') + '); })()';
+      await writeFile(bundle, guarded);
+    }
     manifest.hash = createHash('sha256').update(await readFile(bundle)).digest('hex');
     await writeFile(`dist/${slug}/plugin.json`, JSON.stringify(manifest, null, 2) + '\n');
     collection.plugins.push({

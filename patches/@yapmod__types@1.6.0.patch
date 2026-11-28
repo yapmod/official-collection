@@ -1,0 +1,380 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 44c9491ee46b0fa6e9ce8b86645eac862128d514..c8b065951b3c40972f6351443d6171b795cbdc1f 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,2 +1,2 @@
+ export type { Client, ClientHandle, ClientState } from './client';
+-export type { ChatLocationContext, LocationAction, ChannelMenuContext, UserMenuContext, ContextMenuTargets, DockedPanelOptions, LoadedMessage, LoadedMessageResult, MessageAttachment, PluginMessages, AppContextIdentity, AppContextState, PluginContext, PluginNavigation, CallState, PluginCalls, CommandContext, PluginCommand, PluginCommands, ComposerStatus, ComposerStatusState, ComposerTool, ComposerToolContext, ComposerInsertResult, PluginComposer, PluginFunction, PluginManifest, PluginModalOptions, MessageMenuAction, MessageMenuContext, PluginContextMenus, PluginSettings, PluginSettingsSection, PluginUi, PluginUiExtensions, SharedSolid, ToastKind, YapmodPluginApi, IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, IconProps, SwitchProps, InputProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps, } from './plugin';
++export type { ChatLocationContext, LocationAction, ChannelMenuContext, UserMenuContext, RoleMenuContext, RolePermission, ArtLibrary, DecorationSource, PluginAssets, ImageImportOptions, PromptKind, ProfileSurface, ProfileAppearance, ProfileActionContext, ProfileAction, LocalProfileBadge, MemberAnnotation, MemberContext, RecordScope, ScopedRecords, ContextMenuTargets, DockedPanelOptions, LoadedMessage, LoadedMessageResult, MessageAttachment, EmbedPreview, LinkPreviewProvider, PluginMessages, AppContextIdentity, AppContextState, PluginContext, PluginNavigation, CallState, PluginCalls, CommandContext, PluginCommand, PluginCommands, ComposerStatus, ComposerStatusState, ComposerTool, ComposerToolContext, ComposerInsertResult, PluginComposer, PluginFunction, PluginManifest, PluginCapability, PluginModalOptions, MessageMenuAction, MessageMenuContext, PluginContextMenus, PluginSettings, PluginSettingsSection, PluginUi, PluginUiExtensions, SharedSolid, ToastKind, YapmodPluginApi, IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, IconProps, SwitchProps, InputProps, SwitchRowProps, FormFieldProps, ItemRowProps, ColorSwatchProps, CopyButtonProps, DisclosureProps, ArtworkPreviewProps, SelectionGridProps, ImageUploadFieldProps, TooltipProps, LocalBadgeChipProps, LinkPreviewCardProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps, } from './plugin';
+diff --git a/dist/plugin-env/yapmod.d.ts b/dist/plugin-env/yapmod.d.ts
+index 72b44d491107ec3ad66b3ae42ba515f9462898ea..ae1742ee1df97186a07297278fc58aef58fcf56b 100644
+--- a/dist/plugin-env/yapmod.d.ts
++++ b/dist/plugin-env/yapmod.d.ts
+@@ -32,6 +32,30 @@ declare const yapmod: import('../plugin').YapmodPluginApi;
+  * names with a top-level `import`.
+  */
+ declare module '@yapmod/ui' {
++  export type SwitchRowProps = import('../ui').SwitchRowProps;
++  export const SwitchRow: import('solid-js').Component<SwitchRowProps>;
++  export type FormFieldProps = import('../ui').FormFieldProps;
++  export const FormField: import('solid-js').Component<FormFieldProps>;
++  export type ItemRowProps = import('../ui').ItemRowProps;
++  export const ItemRow: import('solid-js').Component<ItemRowProps>;
++  export type ColorSwatchProps = import('../ui').ColorSwatchProps;
++  export const ColorSwatch: import('solid-js').Component<ColorSwatchProps>;
++  export type CopyButtonProps = import('../ui').CopyButtonProps;
++  export const CopyButton: import('solid-js').Component<CopyButtonProps>;
++  export type DisclosureProps = import('../ui').DisclosureProps;
++  export const Disclosure: import('solid-js').Component<DisclosureProps>;
++  export type ArtworkPreviewProps = import('../ui').ArtworkPreviewProps;
++  export const ArtworkPreview: import('solid-js').Component<ArtworkPreviewProps>;
++  export type SelectionGridProps = import('../ui').SelectionGridProps;
++  export const SelectionGrid: import('solid-js').Component<SelectionGridProps>;
++  export type ImageUploadFieldProps = import('../ui').ImageUploadFieldProps;
++  export const ImageUploadField: import('solid-js').Component<ImageUploadFieldProps>;
++  export type TooltipProps = import('../ui').TooltipProps;
++  export const Tooltip: import('solid-js').Component<TooltipProps>;
++  export type LocalBadgeChipProps = import('../ui').LocalBadgeChipProps;
++  export const LocalBadgeChip: import('solid-js').Component<LocalBadgeChipProps>;
++  export type LinkPreviewCardProps = import('../ui').LinkPreviewCardProps;
++  export const LinkPreviewCard: import('solid-js').Component<LinkPreviewCardProps>;
+   export type TabsProps<Value extends string = string> = import('../ui').TabsProps<Value>;
+   export type BadgeProps = import('../ui').BadgeProps;
+   export type IconButtonProps = import('../ui').IconButtonProps;
+diff --git a/dist/plugin.d.ts b/dist/plugin.d.ts
+index df68b999b36c5126c8a6c3755fc93d0fb4a453fd..5164b6917c213f3e39d1f182ce0b187b765adfa9 100644
+--- a/dist/plugin.d.ts
++++ b/dist/plugin.d.ts
+@@ -1,10 +1,12 @@
+ import type { Component, JSX } from 'solid-js';
+-import type { IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, IconProps, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, SwitchProps, InputProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps } from './ui';
+-export type { IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, IconProps, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, SwitchProps, InputProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps, };
++import type { IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, IconProps, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, SwitchProps, InputProps, SwitchRowProps, FormFieldProps, ItemRowProps, ColorSwatchProps, CopyButtonProps, DisclosureProps, ArtworkPreviewProps, SelectionGridProps, ImageUploadFieldProps, TooltipProps, LocalBadgeChipProps, LinkPreviewCardProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps } from './ui';
++export type { IconName, IconSource, IconDefinition, IconPath, RegisteredIcon, IconProps, ButtonProps, BadgeProps, IconButtonProps, TabsProps, HintProps, PanelProps, SwitchProps, InputProps, SwitchRowProps, FormFieldProps, ItemRowProps, ColorSwatchProps, CopyButtonProps, DisclosureProps, ArtworkPreviewProps, SelectionGridProps, ImageUploadFieldProps, TooltipProps, LocalBadgeChipProps, LinkPreviewCardProps, SliderProps, TextareaProps, SelectOption, SelectProps, SettingsPageProps, SectionSpacing, SectionProps, SettingRowProps, SettingTextProps, DividerProps, };
+ /** A function a plugin may export as one of its lifecycle hooks. */
+ export type PluginFunction = (...args: unknown[]) => unknown;
+ /** The user-facing metadata every installed plugin carries. */
++export type PluginCapability = 'assets' | 'decorations' | 'linkPreviews' | 'members' | 'profiles' | 'prompts' | 'roleMenus' | 'scopedRecords' | 'sharedControls';
+ export interface PluginManifest {
++    requiredCapabilities?: readonly string[];
+     name: string;
+     author: string;
+     description: string;
+@@ -15,6 +17,10 @@ export interface PluginManifest {
+ export type ToastKind = 'success' | 'error';
+ /** Options accepted by `ui.openModal`. */
+ export interface PluginModalOptions {
++    owner?: {
++        readonly signal: AbortSignal;
++    };
++    returnFocus?: () => void;
+     title: string;
+     description?: string;
+     wide?: boolean;
+@@ -57,6 +63,117 @@ export interface PluginUiExtensions {
+     openPanel(options: DockedPanelOptions): () => void;
+ }
+ /** Shared UI helpers; plugin-owned locations are in PluginUiExtensions. */
++export type PromptKind = 'install' | 'push' | 'offers' | 'return' | 'tips' | 'onboarding' | 'shards';
++export interface ImageImportOptions {
++    accept: readonly ('image/png' | 'image/jpeg' | 'image/webp')[];
++    format: 'image/png' | 'image/webp';
++    maxEdge: number;
++    maxOutputBytes: number;
++    signal?: AbortSignal;
++}
++export interface ArtLibrary<T> {
++    items(): readonly T[];
++    update(change: (current: readonly T[]) => readonly T[]): Promise<void>;
++}
++export interface PluginAssets {
++    openLibrary<T extends {
++        id: string;
++    }>(options: {
++        key: string;
++        imageField: keyof T & string;
++        validate(value: unknown): value is T;
++    }): Promise<ArtLibrary<T>>;
++    importImage(file: File, options: ImageImportOptions): Promise<string>;
++    save(data: string): Promise<string>;
++    read(id: string): Promise<string | undefined>;
++    remove(id: string): Promise<void>;
++}
++export interface DecorationSource {
++    id: string;
++    label: string;
++    items(): readonly {
++        id: string;
++        name: string;
++        image: string;
++    }[];
++    applied(accountId: string): string | undefined;
++    apply(accountId: string, id: string | null): void;
++    import(file: File): Promise<string>;
++    remove(id: string): void | Promise<void>;
++}
++export type ProfileSurface = 'full' | 'popover' | 'editor-preview';
++export interface ProfileAppearance {
++    artwork: readonly {
++        kind: string;
++        label?: string;
++        src?: string;
++        srcset?: string;
++        renderPreview?: () => JSX.Element;
++    }[];
++    roles: readonly {
++        name: string;
++        iconSrc?: string;
++        iconText?: string;
++        color?: string;
++    }[];
++}
++export interface ProfileActionContext {
++    readonly signal: AbortSignal;
++    readonly surface: ProfileSurface;
++    readonly viewerId?: string;
++    readonly subjectId?: string;
++    readonly appearance: ProfileAppearance;
++    restoreFocus(): void;
++    openDecorationPicker?: () => boolean;
++}
++export interface ProfileAction {
++    id: string;
++    label: string;
++    surfaces: readonly ProfileSurface[];
++    onSelect(context: ProfileActionContext): void;
++}
++export interface LocalProfileBadge {
++    id: string;
++    name: string;
++    description?: string;
++    color: string;
++    icon: string;
++    png?: string;
++}
++export interface MemberContext {
++    readonly userId: string;
++    readonly accountId: string;
++    readonly serverId: string;
++    readonly signal: AbortSignal;
++}
++export interface MemberAnnotation {
++    id: string;
++    render(member: MemberContext): JSX.Element;
++}
++export interface RecordScope {
++    readonly signal: AbortSignal;
++    readonly accountId?: string;
++    readonly serverId?: string;
++}
++export interface ScopedRecords<T> {
++    get(id: string): T | undefined;
++    update(id: string, change: (current: T | undefined) => T | undefined): void;
++}
++export interface RolePermission {
++    readonly key: string;
++    readonly label: string;
++    readonly group: string;
++    readonly granted: boolean;
++}
++export interface RoleMenuContext {
++    readonly signal: AbortSignal;
++    readonly roleId: string;
++    readonly serverId: string;
++    readonly name: string;
++    readonly color?: string;
++    readonly permissions: readonly RolePermission[];
++    restoreFocus(): void;
++}
+ export interface PluginUi {
+     /**
+      * Registers SVG data under a name local to this plugin setup. Duplicate names throw.
+@@ -88,6 +205,18 @@ export interface PluginUi {
+     Icon: Component<IconProps>;
+     /** A toggle switch matching Yapin's `.switch` style. */
+     Switch: Component<SwitchProps>;
++    SwitchRow: Component<SwitchRowProps>;
++    FormField: Component<FormFieldProps>;
++    ItemRow: Component<ItemRowProps>;
++    ColorSwatch: Component<ColorSwatchProps>;
++    CopyButton: Component<CopyButtonProps>;
++    Disclosure: Component<DisclosureProps>;
++    ArtworkPreview: Component<ArtworkPreviewProps>;
++    SelectionGrid: Component<SelectionGridProps>;
++    ImageUploadField: Component<ImageUploadFieldProps>;
++    Tooltip: Component<TooltipProps>;
++    LocalBadgeChip: Component<LocalBadgeChipProps>;
++    LinkPreviewCard: Component<LinkPreviewCardProps>;
+     Slider: Component<SliderProps>;
+     /** A single-line text field matching Yapin's `.input` style. */
+     Input: Component<InputProps>;
+@@ -145,7 +274,31 @@ export type LoadedMessageResult = {
+ } | {
+     readonly status: 'unavailable';
+ };
++export interface EmbedPreview {
++    title?: string;
++    description?: string;
++    image?: string;
++    snapshot?: boolean;
++}
++export interface LinkPreviewProvider {
++    id: string;
++    match?(url: URL): boolean;
++    describe(url: URL): {
++        site: string;
++        title: string;
++        accent?: string;
++        image?: string;
++    };
++    enrich?(url: URL, signal: AbortSignal): Promise<EmbedPreview>;
++    /** Read reactive preferences that invalidate previously rendered previews. */
++    preferences?(): unknown;
++    externalSnapshots?: {
++        provider: string;
++        enabled(): boolean;
++    };
++}
+ export interface PluginMessages {
++    registerLinkPreview(provider: LinkPreviewProvider): () => void;
+     /** Reads the host cache only. A cache miss does not mean deleted or nonexistent.
+      * Unavailable means discovery, host access or record validation failed.
+      * Invalid IDs and calls after plugin disposal reject.
+@@ -166,6 +319,7 @@ export interface MessageMenuAction {
+     onSelect: (context: MessageMenuContext) => void | Promise<void>;
+ }
+ export interface ContextMenuTargets {
++    role: RoleMenuContext;
+     message: MessageMenuContext;
+     channel: ChannelMenuContext;
+     /** Member-list context menus only. */
+@@ -323,6 +477,7 @@ export interface PluginNavigation {
+ export interface YapmodPluginApi {
+     /** API contract version. Plugins can check this before using v1 features. */
+     readonly apiVersion: 1;
++    readonly capabilities: readonly PluginCapability[];
+     /** Stable id of this plugin, also used as its storage key. */
+     readonly id: string;
+     /** Metadata from `plugin.json` or the local plugin form. */
+@@ -351,6 +506,35 @@ export interface YapmodPluginApi {
+     readonly calls: PluginCalls;
+     /** Detached reads of messages already loaded by Yapin; never fetches history. */
+     readonly messages: PluginMessages;
++    readonly profiles: {
++        registerAction(action: ProfileAction): () => void;
++        registerLocalBadges(badges: () => readonly LocalProfileBadge[]): () => void;
++    };
++    readonly records: {
++        open<T>(member: RecordScope, options: {
++            name: string;
++            version: number;
++            decode(value: unknown): T;
++            migrate?(value: unknown, version: number): unknown;
++            legacyKey?: string;
++        }): ScopedRecords<T>;
++    };
++    readonly members: {
++        registerAction(action: LocationAction<MemberContext>): () => void;
++        registerAnnotation(annotation: MemberAnnotation): () => void;
++    };
++    readonly appearance: {
++        registerDecorationSource(source: DecorationSource): () => void;
++    };
++    readonly assets: PluginAssets;
++    readonly embeds: {
++        getPreview(url: string, options: {
++            signal: AbortSignal;
++        }): Promise<EmbedPreview>;
++    };
++    readonly prompts: {
++        registerPolicy(kinds: () => readonly PromptKind[]): () => void;
++    };
+     readonly context: PluginContext;
+     readonly navigation: PluginNavigation;
+     /** Toasts, modals, stylesheets and Solid components. */
+diff --git a/dist/ui.d.ts b/dist/ui.d.ts
+index 91c98e72b1a1bf92cdd6f64dfdb22cac9f5e8516..1982d8813cb103a416db1a7b9bcda9572be34463 100644
+--- a/dist/ui.d.ts
++++ b/dist/ui.d.ts
+@@ -142,4 +142,81 @@ export type IconButtonProps = JSX.IntrinsicElements['button'] & {
+     active?: boolean;
+     variant?: 'default' | 'danger';
+ };
++export interface SwitchRowProps {
++    label: string;
++    hint?: string;
++    checked: boolean;
++    disabled?: boolean;
++    onChange(value: boolean): void;
++}
++export interface FormFieldProps {
++    label: string;
++    hint?: string;
++    error?: string;
++    control(attributes: {
++        id: string;
++        'aria-describedby'?: string;
++        'aria-invalid': boolean;
++    }): JSX.Element;
++}
++export interface ItemRowProps {
++    title: string;
++    description?: string;
++    leading?: JSX.Element;
++    actions?: JSX.Element;
++}
++export interface ColorSwatchProps {
++    value: string;
++    label?: string;
++}
++export interface CopyButtonProps {
++    value: string;
++    label: string;
++}
++export interface DisclosureProps {
++    summary: string;
++    children: JSX.Element;
++}
++export interface ArtworkPreviewProps {
++    src: string;
++    srcset?: string;
++    label: string;
++}
++export interface SelectionGridProps {
++    label: string;
++    value: string;
++    items: readonly {
++        id: string;
++        label: string;
++        artwork?: string;
++    }[];
++    onChange(id: string): void;
++}
++export interface ImageUploadFieldProps {
++    label: string;
++    accept: string;
++    disabled?: boolean;
++    onFile(file: File): Promise<void>;
++    onError(error: unknown): void;
++}
++export interface TooltipProps {
++    text: string;
++    children: JSX.Element;
++}
++export interface LocalBadgeChipProps {
++    label: string;
++    description?: string;
++    color: string;
++    emoji: string;
++    image?: string;
++}
++export interface LinkPreviewCardProps {
++    href: string;
++    site: string;
++    title: string;
++    description?: string;
++    image?: string;
++    accent?: string;
++    snapshot?: boolean;
++}
+ export {};

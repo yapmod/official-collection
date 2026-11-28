@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import {createHash} from 'node:crypto';
 
 test('build publishes a portable collection index and safe catalog links', async (t) => {
   const root = fileURLToPath(new URL('../', import.meta.url));
@@ -19,7 +21,7 @@ test('build publishes a portable collection index and safe catalog links', async
     await mkdir(join(fixture, 'plugins', slug), { recursive: true });
     await writeFile(join(fixture, 'plugins', slug, 'index.tsx'), 'export default () => ({});');
     await writeFile(join(fixture, 'plugins', slug, 'package.json'), JSON.stringify({
-      name: slug, author: 'Test Author', description: `${slug} description`, version: '1.0.0',
+      name: slug, requiredCapabilities: ['profiles'], author: 'Test Author', description: `${slug} description`, version: '1.0.0',
     }));
   }
   const build = (repo) => execFileSync(process.execPath, ['scripts/plugins.mjs', 'build'], {
@@ -38,7 +40,11 @@ test('build publishes a portable collection index and safe catalog links', async
     assert.deepEqual(entry, {
       name: manifest.name, author: manifest.author, description: manifest.description, url: entry.url,
     });
-    assert.ok((await readFile(join(fixture, 'dist', entry.url, 'plugin.js'), 'utf8')).length);
+    const js = await readFile(join(fixture, 'dist', entry.url, 'plugin.js'), 'utf8');
+    assert.equal(createHash('sha256').update(js).digest('hex'),manifest.hash);
+    assert.deepEqual(manifest.requiredCapabilities,['profiles']);
+    assert.throws(()=>runInNewContext(js,{yapmod:{}}),/Update Yapmod/);
+    assert.equal(typeof runInNewContext(js,{yapmod:{capabilities:['profiles']}}),'function');
     assert.equal(new URL(entry.url, 'https://raw.githubusercontent.com/owner/fork/plugin-dist/index.json').href,
       `https://raw.githubusercontent.com/owner/fork/plugin-dist/${entry.name}/`);
   }
