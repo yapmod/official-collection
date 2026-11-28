@@ -6,6 +6,7 @@ import { localAppearance, overlayCss } from './applied';
 
 const dialogSelector = '.modal.deco-dialog';
 const css = `
+.deco-dialog .ym-local-only[hidden],
 .deco-dialog:not(.ym-local-active) .ym-local-only,
 .ym-local-active .deco-scroll:not(.ym-local-only),
 .ym-local-active .deco-meta:not(.ym-local-only),
