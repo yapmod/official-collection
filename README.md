@@ -23,3 +23,5 @@ Black is published by ilyeshdz for personal, non-commercial use. [Theme source a
 The catalog and publishing workflow are based on [yapmod/plugin-starter](https://github.com/yapmod/plugin-starter). Collection metadata lives in `collection.json`. For each future plugin, add a folder under `plugins/<slug>/` containing an `index.tsx` entry and a `package.json` with its name, author, description and version. Keep the slug stable because it is part of the download URL.
 
 Using Node 24 and pnpm 12, run `pnpm install --frozen-lockfile`, `pnpm test`, and `pnpm build`. The build generates the index and catalog in `dist/`, including when the collection is empty. GitHub Actions checks pull requests and publishes successful main builds to GitHub Pages and the `plugin-dist` branch.
+
+The seven plugins require Yapmod Client 1.6.0 or later. Each bundle declares the SDK capabilities it uses in its manifest.
