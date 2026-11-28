@@ -1,0 +1,8 @@
+{
+  "name": "Role Inspector",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "View a server role’s permissions directly from its popup on a member profile.",
+  "author": "Yapmod"
+}
