@@ -13,7 +13,7 @@ const css = `
   background-color:var(--bg-elev, #242630);
   background-image:repeating-conic-gradient(from 45deg,currentColor 0 25%,transparent 0 50%);
   background-size:14px 14px; color:color-mix(in srgb,var(--text, #888) 5%,transparent) }
-.ym-profile-items .art-stage img { width:100%; height:100%; min-height:0; object-fit:contain }
+.ym-profile-items .art-stage :is(img, canvas) { width:100%; height:100%; min-height:0; object-fit:contain }
 .ym-profile-items figcaption { padding:10px 14px; display:flex; align-items:baseline; flex-wrap:wrap; gap:8px }
 .ym-profile-items figcaption { overflow-wrap:anywhere }
 .ym-profile-items .art-choices { display:flex; flex-wrap:wrap; gap:4px; margin-top:8px }
@@ -66,6 +66,36 @@ async function copyColor(color: string) {
   }
 }
 
+// Animated banners can expose only a painted canvas. Copy its current frame
+// while the profile is open, without reading pixels or moving the host canvas.
+function bannerPreview(profile: Element) {
+  const banner = profile.querySelector<HTMLElement>('.pv-banner .banner');
+  if (!banner) return;
+  const canvas = banner.querySelector('canvas');
+  const style = getComputedStyle(banner);
+  if (canvas?.width && canvas.height) {
+    const frame = document.createElement('canvas');
+    frame.width = canvas.width;
+    frame.height = canvas.height;
+    frame.setAttribute('role', 'img');
+    frame.setAttribute('aria-label', 'Banner');
+    const context = frame.getContext('2d');
+    if (context) {
+      context.drawImage(canvas, 0, 0);
+      return frame;
+    }
+  }
+  if (style.backgroundImage === 'none' && style.backgroundColor === 'rgba(0, 0, 0, 0)') return;
+  const backdrop = document.createElement('div');
+  backdrop.setAttribute('role', 'img');
+  backdrop.setAttribute('aria-label', 'Banner');
+  backdrop.style.background = style.background;
+  backdrop.style.width = '100%';
+  backdrop.style.aspectRatio = (banner.clientWidth || 3) + ' / ' + (banner.clientHeight || 1);
+  backdrop.style.maxHeight = '100%';
+  return backdrop;
+}
+
 function inspect(profile: Element, opener: HTMLButtonElement) {
   const picker = decorationRow(profile);
   const artwork = [
@@ -76,8 +106,10 @@ function inspect(profile: Element, opener: HTMLButtonElement) {
     const image = profile.querySelector<HTMLImageElement>(item.selector);
     const label = image?.alt.trim() || image?.title.trim() ||
       (item.kind === 'Decoration' && picker?.querySelector('.pe-row-sub')?.textContent?.trim());
-    return { kind: item.kind, src: imageSource(image), srcset: image?.srcset, label };
-  }).filter(item => item.src || item.label);
+    const src = imageSource(image);
+    const preview = item.kind === 'Banner' && !src ? bannerPreview(profile) : undefined;
+    return { kind: item.kind, src, srcset: image?.srcset, label, preview };
+  }).filter(item => item.src || item.preview || item.label);
   const roles = Array.from(profile.querySelectorAll('.pc-roles .pc-role-open'), readRole);
 
   const [selected, select] = createSignal(0);
@@ -89,7 +121,10 @@ function inspect(profile: Element, opener: HTMLButtonElement) {
     content: close => <div class="ym-profile-items">
       {artwork.length > 0 && <section aria-label="Profile artwork">
         <figure>
-          {current().src && <div class="art-stage"><img src={current().src} srcset={current().srcset} sizes="(max-width: 520px) 85vw, 420px" alt={current().kind} /></div>}
+          {(current().src || current().preview) && <div class="art-stage">
+            {current().preview ?? <img src={current().src} srcset={current().srcset}
+              sizes="(max-width: 520px) 85vw, 420px" alt={current().kind} />}
+          </div>}
           {(artwork.length === 1 || current().label) && <figcaption>
             <strong>{current().label || current().kind}</strong>
           </figcaption>}
