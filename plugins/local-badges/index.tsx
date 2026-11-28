@@ -1,10 +1,13 @@
-import { createSignal, For } from 'solid-js';
-import { Button, Input, Section, SettingRow, SettingsPage } from '@yapmod/ui';
+import { createSignal, For, onCleanup } from 'solid-js';
+import { Button, Icon, Input, Panel, Section, SettingsPage } from '@yapmod/ui';
+
+import { badgePng } from './png';
 
 interface Badge {
   id: string;
   name: string;
   icon: string;
+  png?: string;
   color: string;
 }
 
@@ -18,6 +21,8 @@ function isBadge(value: unknown): value is Badge {
   return typeof badge.id === 'string'
     && typeof badge.name === 'string' && !!badge.name.trim() && badge.name.length <= 40
     && typeof badge.icon === 'string' && !!badge.icon.trim() && badge.icon.length <= 16
+    && (badge.png === undefined || (typeof badge.png === 'string' && badge.png.length <= 32768
+      && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(badge.png)))
     && typeof badge.color === 'string' && /^#[0-9a-f]{6}$/i.test(badge.color);
 }
 
@@ -86,7 +91,14 @@ export default function () {
         if (event.key === 'Escape') hideTooltip();
       };
       chip.style.setProperty('--yp-badge-color', badge.color);
-      chip.textContent = badge.icon;
+      if (badge.png) {
+        const image = document.createElement('img');
+        image.alt = '';
+        image.src = badge.png;
+        chip.append(image);
+      } else {
+        chip.textContent = badge.icon;
+      }
       group.append(chip);
     }
     const parent = row ?? chips;
@@ -105,44 +117,123 @@ export default function () {
     const [name, setName] = createSignal('');
     const [icon, setIcon] = createSignal('★');
     const [color, setColor] = createSignal(initialColor);
+    const [imageMode, setImageMode] = createSignal(false);
+    const [png, setPng] = createSignal<string>();
+    const [loading, setLoading] = createSignal(false);
+    const [error, setError] = createSignal('');
+    let uploadVersion = 0;
+    let fileInput: HTMLInputElement | undefined;
+    onCleanup(() => { uploadVersion++; });
+
+    function switchMode(image: boolean) {
+      uploadVersion++;
+      setLoading(false);
+      setError('');
+      setImageMode(image);
+    }
+
+    async function upload(file: File) {
+      const version = ++uploadVersion;
+      setError('');
+      setLoading(true);
+      try {
+        const image = await badgePng(file);
+        if (version === uploadVersion) setPng(image);
+      } catch (err) {
+        if (version === uploadVersion) setError(err instanceof Error && !(err instanceof DOMException)
+          ? err.message : 'Could not read this PNG. Choose another image.');
+      } finally {
+        if (version === uploadVersion) setLoading(false);
+      }
+    }
+
     function edit(badge?: Badge) {
+      switchMode(!!badge?.png);
+      setPng(badge?.png);
       setEditing(badge?.id);
       setName(badge?.name ?? '');
       setIcon(badge?.icon ?? '★');
       setColor(badge?.color ?? initialColor);
     }
+    const ready = () => !!name().trim() && !loading() && !error() && (imageMode() ? !!png() : !!icon().trim());
     function submit() {
+      if (!ready()) return;
       const id = editing();
-      const item = { id: id ?? crypto.randomUUID(), name: name().trim(), icon: icon().trim(), color: color() };
+      const item = { id: id ?? crypto.randomUUID(), name: name().trim(), icon: icon().trim() || '★', color: color(), ...(imageMode() && { png: png() }) };
       if (!isBadge(item)) return;
       save(id ? badges().map(badge => badge.id === id ? item : badge) : [...badges(), item]);
       edit();
     }
-    return <SettingsPage title="Local Badges" description="These personal decorations appear on your own profile in this browser. They are private and carry no verification status.">
-      <Section label={editing() ? 'Edit badge' : 'Create a badge'}>
-        <SettingRow label="Name"><Input aria-label="Badge name" maxlength={40} value={name()} onChange={setName} /></SettingRow>
-        <SettingRow label="Icon" hint="Use an emoji or a short symbol."><Input aria-label="Badge icon" maxlength={16} value={icon()} onChange={setIcon} /></SettingRow>
-        <SettingRow label="Badge color"><Input type="color" aria-label="Badge color" value={color()} onChange={setColor} /></SettingRow>
-        <Button disabled={!name().trim() || !icon().trim()} onClick={submit}>{editing() ? 'Save changes' : 'Add badge'}</Button>
-        {editing() && <Button onClick={() => edit()}>Cancel</Button>}
-      </Section>
-      <Section label="Your badges">
-        <For each={badges()} fallback={<p>No local badges yet.</p>}>{badge =>
-          <SettingRow label={badge.icon + ' ' + badge.name}>
-            <Button onClick={() => edit(badge)}>Edit</Button>
-            <Button onClick={() => {
-              save(badges().filter(item => item.id !== badge.id));
-              if (editing() === badge.id) edit();
-            }}>Remove</Button>
-          </SettingRow>
-        }</For>
-      </Section>
+    return <SettingsPage title="Local Badges" description="Personal badges for your profile, visible only in this browser.">
+      <div class="yp-lb-settings">
+        <Section label={editing() ? 'Edit badge' : 'Create a badge'}>
+          <Panel class="yp-lb-editor">
+            <div class="yp-lb-fields">
+              <label>Name<Input aria-label="Badge name" placeholder="Badge name" maxlength={40} value={name()} onChange={setName} /></label>
+              <label>Color<Input type="color" aria-label="Badge color" value={color()} onChange={setColor} /></label>
+            </div>
+            <div class="yp-lb-controls" role="group" aria-label="Icon source">
+              <Button size="small" variant={imageMode() ? 'ghost' : 'secondary'} aria-pressed={!imageMode()} onClick={() => switchMode(false)}>Emoji</Button>
+              <Button size="small" variant={imageMode() ? 'secondary' : 'ghost'} aria-pressed={imageMode()} onClick={() => switchMode(true)}>PNG image</Button>
+            </div>
+            {imageMode() ? <div>
+              <input hidden ref={fileInput} type="file" accept="image/png,.png" onChange={e => {
+                const file = e.currentTarget.files?.[0];
+                e.currentTarget.value = '';
+                if (file) void upload(file);
+              }} />
+              <Button size="small" variant="secondary" onClick={() => fileInput?.click()}>
+                <Icon name="upload" size={14} /> {loading() ? 'Reading PNG…' : png() ? 'Replace PNG' : 'Choose PNG'}
+              </Button>
+              {error() && <div class="yp-lb-error" role="alert">{error()}</div>}
+            </div> : <Input class="yp-lb-emoji" aria-label="Badge emoji" maxlength={16} value={icon()} onChange={setIcon} />}
+            <div class="yp-lb-footer">
+              <span class="yp-lb-sample" aria-label="Badge preview" style={{color: color()}}>
+                {imageMode() ? png() && <img src={png()} alt="" /> : icon()}
+              </span>
+              <div class="yp-lb-controls">
+                {editing() && <Button size="small" variant="ghost" onClick={() => edit()}>Cancel</Button>}
+                <Button size="small" variant="primary" disabled={!ready()} onClick={submit}>{editing() ? 'Save changes' : 'Add badge'}</Button>
+              </div>
+            </div>
+          </Panel>
+        </Section>
+        <Section label="Your badges">
+          <For each={badges()} fallback={<span class="hint">No local badges yet.</span>}>{badge =>
+            <div class="yp-lb-item">
+              <span class="yp-lb-sample" style={{color: badge.color}}>{badge.png ? <img src={badge.png} alt="" /> : badge.icon}</span>
+              <span class="yp-lb-name">{badge.name}</span>
+              <Button size="small" variant="ghost" aria-label={'Edit ' + badge.name} title="Edit" onClick={() => edit(badge)}><Icon name="pencil" size={15} /></Button>
+              <Button size="small" variant="ghost" aria-label={'Remove ' + badge.name} title="Remove" onClick={() => {
+                save(badges().filter(item => item.id !== badge.id));
+                if (editing() === badge.id) edit();
+              }}><Icon name="trash" size={15} /></Button>
+            </div>
+          }</For>
+        </Section>
+      </div>
     </SettingsPage>;
   }
 
   return {
     onLoad() {
       yapmod.ui.injectCss(`
+        .yp-lb-settings { width: min(100%, 28rem); }
+        .yp-lb-editor { display: grid; gap: 12px; padding: 14px; }
+        .yp-lb-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+        .yp-lb-fields label { display: grid; gap: 5px; font-size: 13px; }
+        .yp-lb-fields .yp-input { min-width: 0; width: 100%; height: 32px; box-sizing: border-box; }
+        .yp-lb-fields input[type=color] { width: 42px; padding: 2px; cursor: pointer; }
+        .yp-lb-editor .yp-lb-emoji { width: 5rem; height: 32px; text-align: center; box-sizing: border-box; }
+        .yp-lb-controls, .yp-lb-footer, .yp-lb-item { display: flex; align-items: center; gap: 6px; }
+        .yp-lb-footer, .yp-lb-item { border-top: 1px solid var(--border, #8884); padding-top: 10px; }
+        .yp-lb-footer { justify-content: space-between; }
+        .yp-lb-item { padding: 6px 2px; }
+        .yp-lb-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+        .yp-lb-sample { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+          background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+        .yp-local-badge img, .yp-lb-sample img { width: 20px; height: 20px; object-fit: contain; }
+        .yp-lb-error { margin-top: 6px; color: var(--danger, #e77676); font-size: 13px; }
         .yp-local-badge-tip { max-width: min(240px, calc(100vw - 12px)); }
         .badge-row > .yp-local-badges { display: contents; }
         .yp-local-badge { color: var(--yp-badge-color); font-size: 16px; justify-content: center; }
